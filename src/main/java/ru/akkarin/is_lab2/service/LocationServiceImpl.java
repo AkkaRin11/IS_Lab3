@@ -40,6 +40,7 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Override
+    @org.springframework.cache.annotation.Cacheable("locationCache")
     public LocationDTO findLocationById(long id) {
         Location location = locationRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Location with id " + id + " not found"));
@@ -53,7 +54,6 @@ public class LocationServiceImpl implements LocationService {
                 .map(locationMapper::toDto)
                 .collect(Collectors.toList());
     }
-
 
     @Override
     @Transactional

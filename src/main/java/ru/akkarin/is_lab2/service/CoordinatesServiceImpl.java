@@ -39,6 +39,7 @@ public class CoordinatesServiceImpl implements CoordinatesService {
     }
 
     @Override
+    @org.springframework.cache.annotation.Cacheable("coordinatesCache")
     public CoordinatesDTO findCoordinatesById(long id) {
         Coordinates coordinates = coordinatesRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Coordinates with id " + id + " not found"));

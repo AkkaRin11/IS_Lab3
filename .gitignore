@@ -43,3 +43,5 @@ vite.config.ts
 vite.config.ts.timestamp-1764512944232-a7c4956fef31f.mjs
 vite.generated.ts
 node_modules/
+
+.env

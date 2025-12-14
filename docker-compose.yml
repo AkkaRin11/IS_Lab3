@@ -1,0 +1,29 @@
+version: "3"
+
+services:
+  db:
+    container_name: "db"
+    image: "postgres:16"
+    env_file: ./.env
+    ports:
+      - ${PGPORT}:${PGPORT}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    expose:
+      - "5432"
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    env_file:
+      - ./.env
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web Console
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  minio_data:

@@ -40,12 +40,15 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.component.checkbox.Checkbox;
+import ru.akkarin.is_lab2.aspect.CacheLoggingAspect;
 
 @Route("main")
 @CssImport("./styles/shared-styles.css")
 @RequiredArgsConstructor
 public class MainView extends VerticalLayout implements BeforeEnterObserver {
 
+    private final CacheLoggingAspect cacheLoggingAspect;
     private final PersonService personService;
     private final Grid<PersonDTO> grid = new Grid<>(PersonDTO.class, false);
     private final int pageSize = 9;
@@ -85,18 +88,23 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
             getUI().ifPresent(ui -> ui.navigate("login"));
         });
 
-        userBar.add(userLabel, logoutButton);
+        Checkbox cacheLogCheckbox = new Checkbox("Log Cache Stats");
+        cacheLogCheckbox.setValue(true);
+        cacheLogCheckbox.addValueChangeListener(e -> cacheLoggingAspect.setLoggingEnabled(e.getValue()));
+        cacheLogCheckbox.getStyle().set("margin-right", "15px");
+
+        userBar.add(cacheLogCheckbox, userLabel, logoutButton);
 
         setupGridColumns();
 
-//        Button addButton = new Button(new Icon(VaadinIcon.PLUS));
-//        addButton.setTooltipText("Добавить нового человека");
-//        addButton.addClickListener(e -> openAddDialog());
-//
-//        Button importButton = new Button("Импортировать");
-//        importButton.addClickListener(e -> UI.getCurrent().navigate("import"));
-//        importButton.getStyle().set("margin-left", "10px");
-//
+        // Button addButton = new Button(new Icon(VaadinIcon.PLUS));
+        // addButton.setTooltipText("Добавить нового человека");
+        // addButton.addClickListener(e -> openAddDialog());
+        //
+        // Button importButton = new Button("Импортировать");
+        // importButton.addClickListener(e -> UI.getCurrent().navigate("import"));
+        // importButton.getStyle().set("margin-left", "10px");
+        //
 
         grid.setItems(query -> {
             int ignoredOffset = query.getOffset();
@@ -118,13 +126,11 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
                     currentSortProperty,
                     currentSortAscending,
                     offset,
-                    limit
-            );
+                    limit);
 
             totalSize = personService.countPersons(filterText);
             return result.stream();
         });
-
 
         filterField.setPlaceholder("Filter...");
         filterField.setClearButtonVisible(true);
@@ -330,8 +336,7 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
                 nationalityField,
                 locationNameField,
                 locationXField,
-                locationYField
-        );
+                locationYField);
 
         Button saveButton = new Button("Save", event -> {
             boolean valid = validatePersonForm(
@@ -342,10 +347,10 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
                     nationalityField,
                     locationNameField,
                     locationXField,
-                    locationYField
-            );
+                    locationYField);
 
-            if (!valid) return;
+            if (!valid)
+                return;
 
             try {
                 PersonDTO newPerson = new PersonDTO();
@@ -391,8 +396,10 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private void openEditDialog(PersonDTO person) {
-        if (person.getCoordinates() == null) person.setCoordinates(new CoordinatesDTO());
-        if (person.getLocation() == null) person.setLocation(new LocationDTO());
+        if (person.getCoordinates() == null)
+            person.setCoordinates(new CoordinatesDTO());
+        if (person.getLocation() == null)
+            person.setLocation(new LocationDTO());
 
         Dialog editDialog = new Dialog();
         editDialog.setHeaderTitle("Edit Person: " + person.getName());
@@ -411,7 +418,8 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
         coordinatesXField.setMin(-619.999);
 
         NumberField coordinatesYField = new NumberField("Coordinates Y *");
-        coordinatesYField.setValue(person.getCoordinates().getY() != null ? person.getCoordinates().getY().doubleValue() : null);
+        coordinatesYField
+                .setValue(person.getCoordinates().getY() != null ? person.getCoordinates().getY().doubleValue() : null);
         coordinatesYField.setRequiredIndicatorVisible(true);
         coordinatesYField.setHelperText("Y cannot be null and must be <= 647");
         coordinatesYField.setMax(647.0);
@@ -460,8 +468,7 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
         formLayout.add(
                 nameField, coordinatesXField, coordinatesYField, heightField,
                 eyeColorField, hairColorField, nationalityField,
-                locationNameField, locationXField, locationYField
-        );
+                locationNameField, locationXField, locationYField);
 
         Button saveButton = new Button("Save", event -> {
             if (validatePersonForm(nameField, coordinatesXField, coordinatesYField, heightField,
@@ -491,46 +498,62 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private boolean validatePersonForm(TextField nameField,
-                                       NumberField coordinatesXField,
-                                       NumberField coordinatesYField,
-                                       NumberField heightField,
-                                       Select<Country> nationalityField,
-                                       TextField locationNameField,
-                                       NumberField locationXField,
-                                       NumberField locationYField) {
+            NumberField coordinatesXField,
+            NumberField coordinatesYField,
+            NumberField heightField,
+            Select<Country> nationalityField,
+            TextField locationNameField,
+            NumberField locationXField,
+            NumberField locationYField) {
         boolean isValid = true;
 
         if (nameField.getValue() == null || nameField.getValue().trim().isEmpty()) {
-            nameField.setInvalid(true); isValid = false;
-        } else nameField.setInvalid(false);
+            nameField.setInvalid(true);
+            isValid = false;
+        } else
+            nameField.setInvalid(false);
 
         if (coordinatesXField.getValue() == null || coordinatesXField.getValue() <= -620) {
-            coordinatesXField.setInvalid(true); isValid = false;
-        } else coordinatesXField.setInvalid(false);
+            coordinatesXField.setInvalid(true);
+            isValid = false;
+        } else
+            coordinatesXField.setInvalid(false);
 
         if (coordinatesYField.getValue() == null || coordinatesYField.getValue() > 647) {
-            coordinatesYField.setInvalid(true); isValid = false;
-        } else coordinatesYField.setInvalid(false);
+            coordinatesYField.setInvalid(true);
+            isValid = false;
+        } else
+            coordinatesYField.setInvalid(false);
 
         if (heightField.getValue() == null || heightField.getValue() <= 0) {
-            heightField.setInvalid(true); isValid = false;
-        } else heightField.setInvalid(false);
+            heightField.setInvalid(true);
+            isValid = false;
+        } else
+            heightField.setInvalid(false);
 
         if (nationalityField.getValue() == null) {
-            nationalityField.setInvalid(true); isValid = false;
-        } else nationalityField.setInvalid(false);
+            nationalityField.setInvalid(true);
+            isValid = false;
+        } else
+            nationalityField.setInvalid(false);
 
         if (locationNameField.getValue() == null || locationNameField.getValue().trim().isEmpty()) {
-            locationNameField.setInvalid(true); isValid = false;
-        } else locationNameField.setInvalid(false);
+            locationNameField.setInvalid(true);
+            isValid = false;
+        } else
+            locationNameField.setInvalid(false);
 
         if (locationXField.getValue() == null) {
-            locationXField.setInvalid(true); isValid = false;
-        } else locationXField.setInvalid(false);
+            locationXField.setInvalid(true);
+            isValid = false;
+        } else
+            locationXField.setInvalid(false);
 
         if (locationYField.getValue() == null) {
-            locationYField.setInvalid(true); isValid = false;
-        } else locationYField.setInvalid(false);
+            locationYField.setInvalid(true);
+            isValid = false;
+        } else
+            locationYField.setInvalid(false);
 
         if (!isValid) {
             Notification.show("Please correct the errors in the form", 3000, Notification.Position.MIDDLE);
@@ -540,34 +563,39 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private boolean validateForm(TextField nameField, NumberField coordinatesXField,
-                                 NumberField coordinatesYField, NumberField heightField,
-                                 Select<Country> nationalityField) {
+            NumberField coordinatesYField, NumberField heightField,
+            Select<Country> nationalityField) {
         boolean isValid = true;
 
         if (nameField.getValue() == null || nameField.getValue().trim().isEmpty()) {
             nameField.setInvalid(true);
             isValid = false;
-        } else nameField.setInvalid(false);
+        } else
+            nameField.setInvalid(false);
 
         if (coordinatesXField.getValue() == null) {
             coordinatesXField.setInvalid(true);
             isValid = false;
-        } else coordinatesXField.setInvalid(false);
+        } else
+            coordinatesXField.setInvalid(false);
 
         if (coordinatesYField.getValue() == null) {
             coordinatesYField.setInvalid(true);
             isValid = false;
-        } else coordinatesYField.setInvalid(false);
+        } else
+            coordinatesYField.setInvalid(false);
 
         if (heightField.getValue() == null || heightField.getValue() <= 0) {
             heightField.setInvalid(true);
             isValid = false;
-        } else heightField.setInvalid(false);
+        } else
+            heightField.setInvalid(false);
 
         if (nationalityField.getValue() == null) {
             nationalityField.setInvalid(true);
             isValid = false;
-        } else nationalityField.setInvalid(false);
+        } else
+            nationalityField.setInvalid(false);
 
         if (!isValid) {
             Notification.show("Please correct the errors in the form", 3000, Notification.Position.MIDDLE);
@@ -587,8 +615,7 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
             Country nationality,
             String locationName,
             Double locationX,
-            Double locationY
-    ) {
+            Double locationY) {
         try {
             person.setName(name);
             person.setCoordinatesX(coordinatesX);
@@ -635,7 +662,8 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
 
         Runnable updatePageInfo = () -> {
             long totalPages = (totalSize + pageSize - 1) / pageSize;
-            if (totalPages == 0) totalPages = 1;
+            if (totalPages == 0)
+                totalPages = 1;
             pageInfo.setValue((currentPage + 1) + " / " + totalPages);
         };
 
@@ -684,7 +712,6 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
         hairColorShareButton.addClickListener(e -> openHairColorShareDialog());
         countByHairAndLocationButton.addClickListener(e -> openCountByHairAndLocationDialog());
 
-
         deleteByHeightButton.addClassName("action-button");
         sumHeightButton.addClassName("action-button");
         groupByNationalityButton.addClassName("action-button");
@@ -696,8 +723,7 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
                 sumHeightButton,
                 groupByNationalityButton,
                 hairColorShareButton,
-                countByHairAndLocationButton
-        );
+                countByHairAndLocationButton);
         rightActions.addClassName("right-actions");
 
         HorizontalLayout fullLayout = new HorizontalLayout(layout, rightActions);
@@ -757,9 +783,8 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
             }
 
             StringBuilder sb = new StringBuilder("Group by nationality:\n");
-            groups.forEach((country, count) ->
-                    sb.append(country != null ? country : "Unknown").append(": ").append(count).append("\n")
-            );
+            groups.forEach((country, count) -> sb.append(country != null ? country : "Unknown").append(": ")
+                    .append(count).append("\n"));
 
             Notification notification = new Notification(sb.toString(), 3000, Notification.Position.MIDDLE);
             notification.addClassName("long-notification");
@@ -816,12 +841,16 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
         Button calculateButton = new Button("Calculate", e -> {
             boolean valid = true;
             if (hairColorSelect.getValue() == null) {
-                hairColorSelect.setInvalid(true); valid = false;
-            } else hairColorSelect.setInvalid(false);
+                hairColorSelect.setInvalid(true);
+                valid = false;
+            } else
+                hairColorSelect.setInvalid(false);
 
             if (locationNameField.getValue() == null || locationNameField.getValue().trim().isEmpty()) {
-                locationNameField.setInvalid(true); valid = false;
-            } else locationNameField.setInvalid(false);
+                locationNameField.setInvalid(true);
+                valid = false;
+            } else
+                locationNameField.setInvalid(false);
 
             if (!valid) {
                 Notification.show("Please fill all fields");
@@ -831,8 +860,7 @@ public class MainView extends VerticalLayout implements BeforeEnterObserver {
             try {
                 Integer count = personService.countByHairColorAndLocation(
                         hairColorSelect.getValue(),
-                        locationNameField.getValue().trim()
-                );
+                        locationNameField.getValue().trim());
                 Notification.show(String.format("Found %d person(s) with %s hair in '%s'",
                         count, hairColorSelect.getValue(), locationNameField.getValue().trim()));
                 dialog.close();

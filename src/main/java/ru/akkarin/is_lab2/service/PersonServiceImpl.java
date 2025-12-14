@@ -58,6 +58,7 @@ public class PersonServiceImpl implements PersonService {
     }
 
     @Override
+    @org.springframework.cache.annotation.Cacheable("personCache")
     public PersonDTO findPersonById(long id) {
         Person person = personRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Person with id " + id + " not found"));
@@ -87,7 +88,9 @@ public class PersonServiceImpl implements PersonService {
     }
 
     @Override
-    public List<PersonDTO> findPersons(String filter, String sortProperty, boolean sortAscending, int offset, int limit) {
+    @org.springframework.cache.annotation.Cacheable("personListCache")
+    public List<PersonDTO> findPersons(String filter, String sortProperty, boolean sortAscending, int offset,
+            int limit) {
         List<PersonDTO> all = findAllPersons();
 
         Stream<PersonDTO> stream = all.stream();
@@ -104,19 +107,18 @@ public class PersonServiceImpl implements PersonService {
                 .collect(Collectors.toList());
     }
 
-
     private boolean matchesFilter(PersonDTO p, String filter) {
         return (p.getName() != null && p.getName().toLowerCase().contains(filter)) ||
-            (p.getEyeColor() != null && p.getEyeColor().name().toLowerCase().contains(filter)) ||
-            (p.getHairColor() != null && p.getHairColor().name().toLowerCase().contains(filter)) ||
-            (p.getNationality() != null && p.getNationality().name().toLowerCase().contains(filter)) ||
-            (p.getLocationName() != null && p.getLocationName().toLowerCase().contains(filter)) ||
-            (p.getId() != null && p.getId().toString().contains(filter)) ||
-            (String.valueOf(p.getCoordinatesX()).contains(filter)) ||
-            (p.getCoordinatesY() != null && p.getCoordinatesY().toString().contains(filter)) ||
-            (String.valueOf(p.getHeight()).contains(filter)) ||
-            (p.getLocationX() != null && p.getLocationX().toString().contains(filter)) ||
-            (p.getLocationY() != null && p.getLocationY().toString().contains(filter));
+                (p.getEyeColor() != null && p.getEyeColor().name().toLowerCase().contains(filter)) ||
+                (p.getHairColor() != null && p.getHairColor().name().toLowerCase().contains(filter)) ||
+                (p.getNationality() != null && p.getNationality().name().toLowerCase().contains(filter)) ||
+                (p.getLocationName() != null && p.getLocationName().toLowerCase().contains(filter)) ||
+                (p.getId() != null && p.getId().toString().contains(filter)) ||
+                (String.valueOf(p.getCoordinatesX()).contains(filter)) ||
+                (p.getCoordinatesY() != null && p.getCoordinatesY().toString().contains(filter)) ||
+                (String.valueOf(p.getHeight()).contains(filter)) ||
+                (p.getLocationX() != null && p.getLocationX().toString().contains(filter)) ||
+                (p.getLocationY() != null && p.getLocationY().toString().contains(filter));
     }
 
     private int compareByProperty(PersonDTO p1, PersonDTO p2, String property, boolean ascending) {
@@ -167,9 +169,12 @@ public class PersonServiceImpl implements PersonService {
     }
 
     private <T extends Comparable<T>> int compareNullable(T a, T b) {
-        if (a == null && b == null) return 0;
-        if (a == null) return -1;
-        if (b == null) return 1;
+        if (a == null && b == null)
+            return 0;
+        if (a == null)
+            return -1;
+        if (b == null)
+            return 1;
         return a.compareTo(b);
     }
 
@@ -188,7 +193,8 @@ public class PersonServiceImpl implements PersonService {
     @Override
     @Transactional
     public void deleteAllByHeight(Float height) {
-        if (height == null) return;
+        if (height == null)
+            return;
         List<Person> persons = personRepository.findByHeight(height);
         personRepository.deleteAll(persons);
     }
@@ -208,9 +214,11 @@ public class PersonServiceImpl implements PersonService {
 
     @Override
     public Float getHairColorShare(Color hairColor) {
-        if (hairColor == null) return 0f;
+        if (hairColor == null)
+            return 0f;
         long total = personRepository.count();
-        if (total == 0) return 0f;
+        if (total == 0)
+            return 0f;
         long withColor = personRepository.findByHairColor(hairColor).size();
         return (float) withColor / total * 100;
     }

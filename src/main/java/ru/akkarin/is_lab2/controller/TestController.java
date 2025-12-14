@@ -24,8 +24,13 @@ public class TestController {
     private final CoordinatesService coordinatesService;
 
     @PostMapping("/person")
-    public PersonDTO createPerson(@RequestBody PersonDTO personDTO) {
-        return personService.createPerson(personDTO);
+    public Boolean createPerson(@RequestBody PersonDTO personDTO) {
+        try {
+            personService.createPerson(personDTO);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     @PutMapping("/person")

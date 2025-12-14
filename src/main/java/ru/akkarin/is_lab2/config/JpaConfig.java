@@ -37,9 +37,9 @@ public class JpaConfig {
     private java.util.Properties eclipselinkProperties() {
         java.util.Properties properties = new java.util.Properties();
         properties.setProperty("eclipselink.target-database", "PostgreSQL");
-        properties.setProperty("eclipselink.logging.level", "FINE");
-        properties.setProperty("eclipselink.logging.level.sql", "FINE");
-        properties.setProperty("eclipselink.logging.parameters", "true");
+        properties.setProperty("eclipselink.logging.level", "INFO");
+        properties.setProperty("eclipselink.logging.level.sql", "INFO");
+        properties.setProperty("eclipselink.logging.parameters", "false");
         properties.setProperty("eclipselink.jdbc.batch-writing", "JDBC");
         properties.setProperty("eclipselink.jdbc.batch-writing.size", "1000");
         properties.setProperty("eclipselink.cache.shared.default", "false");
