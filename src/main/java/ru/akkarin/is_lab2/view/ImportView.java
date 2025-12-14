@@ -14,11 +14,9 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import lombok.RequiredArgsConstructor;
 import ru.akkarin.is_lab2.domain.ImportHistory;
 import ru.akkarin.is_lab2.service.AuthService;
 import ru.akkarin.is_lab2.service.ImportHistoryService;
-import ru.akkarin.is_lab2.service.ImportService;
 
 import java.util.List;
 
@@ -28,13 +26,11 @@ import java.util.List;
 public class ImportView extends VerticalLayout implements BeforeEnterObserver {
 
     private final ImportHistoryService historyService;
-    private final ImportService importService;
     private final AuthService authService;
 
     private Grid<ImportHistory> historyGrid;
 
-    public ImportView(ImportService importService, AuthService authService, ImportHistoryService historyService) {
-        this.importService = importService;
+    public ImportView(AuthService authService, ImportHistoryService historyService) {
         this.authService = authService;
         this.historyService = historyService;
 
@@ -75,23 +71,19 @@ public class ImportView extends VerticalLayout implements BeforeEnterObserver {
         importButton.addClickListener(e -> {
             try {
                 String username = authService.getCurrentUsername().orElse("unknown");
-                int countAdded = importService.importFromXml(buffer.getInputStream());
-                historyService.recordHistory(username, true, countAdded);
+                String fileName = buffer.getFileName();
+
+                int countAdded = historyService.processImport(buffer.getInputStream(), fileName, username);
 
                 Notification notification = new Notification(
-                        "Импорт выполнен успешно! Добавлено объектов: " + countAdded, 3000
-                );
+                        "Импорт выполнен успешно! Добавлено объектов: " + countAdded, 3000);
                 notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 notification.open();
 
                 refreshHistoryGrid();
             } catch (Exception ex) {
-                String username = authService.getCurrentUsername().orElse("unknown");
-                historyService.recordHistory(username, false, 0);
-
                 Notification notification = new Notification(
-                        "Ошибка при импорте: " + ex.getMessage(), 5000
-                );
+                        "Ошибка при импорте: " + ex.getMessage(), 5000);
                 notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
                 notification.open();
                 ex.printStackTrace();
@@ -104,10 +96,25 @@ public class ImportView extends VerticalLayout implements BeforeEnterObserver {
 
         historyGrid = new Grid<>(ImportHistory.class, false);
         historyGrid.addColumn(ImportHistory::getId).setHeader("ID").setAutoWidth(true).setSortable(true);
-        historyGrid.addColumn(ImportHistory::getUsername).setHeader("Пользователь").setAutoWidth(true).setSortable(true);
+        historyGrid.addColumn(ImportHistory::getUsername).setHeader("Пользователь").setAutoWidth(true)
+                .setSortable(true);
         historyGrid.addColumn(ImportHistory::getStatus).setHeader("Статус").setAutoWidth(true).setSortable(true);
-        historyGrid.addColumn(ImportHistory::getImportedCount).setHeader("Добавлено объектов").setAutoWidth(true).setFlexGrow(2).setSortable(true);
+        historyGrid.addColumn(ImportHistory::getCountAdded).setHeader("Добавлено объектов").setAutoWidth(true)
+                .setFlexGrow(1).setSortable(true);
         historyGrid.addColumn(ImportHistory::getTimestamp).setHeader("Время").setAutoWidth(true).setSortable(true);
+
+        historyGrid.addComponentColumn(history -> {
+            if (history.getStatus() == ru.akkarin.is_lab2.enm.ImportStatus.SUCCESS) {
+                com.vaadin.flow.component.html.Anchor downloadLink = new com.vaadin.flow.component.html.Anchor(
+                        new com.vaadin.flow.server.StreamResource(history.getFileName(),
+                                () -> historyService.getImportFile(history.getObjectName())),
+                        "Скачать");
+                downloadLink.getElement().setAttribute("download", true);
+                return downloadLink;
+            } else {
+                return new com.vaadin.flow.component.html.Span("-");
+            }
+        }).setHeader("Файл").setAutoWidth(true);
 
         historyGrid.setWidthFull();
         refreshHistoryGrid();
